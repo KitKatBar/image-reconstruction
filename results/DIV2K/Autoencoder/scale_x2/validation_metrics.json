@@ -1,0 +1,10 @@
+{
+  "image_count": 100,
+  "mae_mean": 0.04173383612185717,
+  "psnr_db_mean": 24.319674312078646,
+  "ssim_mean": 0.70807824999094,
+  "dataset": "DIV2K",
+  "model": "Autoencoder",
+  "scale": 2,
+  "checkpoint": "checkpoints\\DIV2K\\Autoencoder\\scale_x2\\best.pt"
+}
