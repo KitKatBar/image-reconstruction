@@ -1,0 +1,10 @@
+{
+  "image_count": 100,
+  "mae_mean": 0.03862218060065061,
+  "psnr_db_mean": 24.427742180769656,
+  "ssim_mean": 0.6613264232873917,
+  "dataset": "DIV2K",
+  "model": "GAN",
+  "scale": 8,
+  "checkpoint": "checkpoints\\DIV2K\\GAN\\scale_x8\\best.pt"
+}
