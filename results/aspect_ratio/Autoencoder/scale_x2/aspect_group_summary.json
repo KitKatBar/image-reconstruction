@@ -1,0 +1,42 @@
+[
+  {
+    "aspect_group": "portrait",
+    "image_count": 10,
+    "mae_mean": 0.037224425561726095,
+    "psnr_db_mean": 24.96471339720143,
+    "ssim_mean": 0.7394523382186889,
+    "mae_std": 0.012504982209573185,
+    "psnr_db_std": 2.809877091380638,
+    "ssim_std": 0.12187146677223573
+  },
+  {
+    "aspect_group": "near_square",
+    "image_count": 2,
+    "mae_mean": 0.03216281346976757,
+    "psnr_db_mean": 25.77957981248063,
+    "ssim_mean": 0.731041431427002,
+    "mae_std": 0.0029778052121400833,
+    "psnr_db_std": 1.1282219584791768,
+    "ssim_std": 0.0521397590637207
+  },
+  {
+    "aspect_group": "landscape",
+    "image_count": 88,
+    "mae_mean": 0.042460386927070264,
+    "psnr_db_mean": 24.213098882820603,
+    "ssim_mean": 0.7040218524634838,
+    "mae_std": 0.016964693805981194,
+    "psnr_db_std": 3.4829069429894126,
+    "ssim_std": 0.11557382574050551
+  },
+  {
+    "aspect_group": "macro_average",
+    "image_count": 100,
+    "mae_mean": 0.037282541986187974,
+    "psnr_db_mean": 24.985797364167553,
+    "ssim_mean": 0.7248385407030583,
+    "mae_std": "",
+    "psnr_db_std": "",
+    "ssim_std": ""
+  }
+]
