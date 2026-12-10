@@ -164,6 +164,7 @@ def parse_args():
     parser.add_argument("--model", choices=["CNN", "UNet", "Autoencoder", "GAN"], required=True)
     parser.add_argument("--scale", type=int, choices=[2, 4, 8, 16], required=True)
     parser.add_argument("--dataset-name", default="DIV2K")
+    parser.add_argument("--split-name", default="valid")
     parser.add_argument("--processed-dir", default="data/processed")
     parser.add_argument("--checkpoint", default=None)
     parser.add_argument("--output-dir", default=None)
@@ -179,8 +180,8 @@ def main():
     print(f"Device: {device}")
 
     processed = Path(args.processed_dir) / args.dataset_name
-    input_dir = processed / "valid" / f"scale_x{args.scale}" / "inputs"
-    target_dir = processed / "valid" / "targets"
+    input_dir = processed / args.split_name / f"scale_x{args.scale}" / "inputs"
+    target_dir = processed / args.split_name / "targets"
 
     checkpoint = Path(args.checkpoint) if args.checkpoint else (
         Path("checkpoints") / args.dataset_name / args.model
