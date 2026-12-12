@@ -1,0 +1,98 @@
+[
+  {
+    "split": "train",
+    "scale": 2,
+    "method": "bicubic",
+    "image_count": 800,
+    "mae_mean": 0.01754973181639798,
+    "mae_std": 0.010273837502605711,
+    "psnr_db_mean": 31.132648738932154,
+    "psnr_db_std": 4.649282204580262,
+    "ssim_mean": 0.9104705789685249,
+    "ssim_std": 0.05230623437642122
+  },
+  {
+    "split": "train",
+    "scale": 2,
+    "method": "lanczos",
+    "image_count": 800,
+    "mae_mean": 0.017131524668366184,
+    "mae_std": 0.010192016850322394,
+    "psnr_db_mean": 31.489473919318527,
+    "psnr_db_std": 4.769736918137049,
+    "ssim_mean": 0.9152475509792566,
+    "ssim_std": 0.050818991754830574
+  },
+  {
+    "split": "train",
+    "scale": 4,
+    "method": "bicubic",
+    "image_count": 800,
+    "mae_mean": 0.028789399596862494,
+    "mae_std": 0.015518726046112995,
+    "psnr_db_mean": 26.649563892154013,
+    "psnr_db_std": 4.118897368429942,
+    "ssim_mean": 0.7773587843775749,
+    "ssim_std": 0.10718531067565759
+  },
+  {
+    "split": "train",
+    "scale": 4,
+    "method": "lanczos",
+    "image_count": 800,
+    "mae_mean": 0.028400164120830594,
+    "mae_std": 0.015471541538017913,
+    "psnr_db_mean": 26.827962716710843,
+    "psnr_db_std": 4.196805712676635,
+    "ssim_mean": 0.7822247879579663,
+    "ssim_std": 0.10596406363144742
+  },
+  {
+    "split": "train",
+    "scale": 8,
+    "method": "bicubic",
+    "image_count": 800,
+    "mae_mean": 0.04123072092421353,
+    "mae_std": 0.01997558809968681,
+    "psnr_db_mean": 23.74235787213232,
+    "psnr_db_std": 3.59510171768731,
+    "ssim_mean": 0.6416382237896323,
+    "ssim_std": 0.14456999017930244
+  },
+  {
+    "split": "train",
+    "scale": 8,
+    "method": "lanczos",
+    "image_count": 800,
+    "mae_mean": 0.04075965210562572,
+    "mae_std": 0.019878051291002258,
+    "psnr_db_mean": 23.864436830299944,
+    "psnr_db_std": 3.6421521697059673,
+    "ssim_mean": 0.6432364940829575,
+    "ssim_std": 0.1441934133748108
+  },
+  {
+    "split": "train",
+    "scale": 16,
+    "method": "bicubic",
+    "image_count": 800,
+    "mae_mean": 0.05522034349385649,
+    "mae_std": 0.024322710244395734,
+    "psnr_db_mean": 21.525147918151486,
+    "psnr_db_std": 3.2019574869844405,
+    "ssim_mean": 0.5589723820704967,
+    "ssim_std": 0.15985230405478196
+  },
+  {
+    "split": "train",
+    "scale": 16,
+    "method": "lanczos",
+    "image_count": 800,
+    "mae_mean": 0.054679258337710056,
+    "mae_std": 0.02417824472504874,
+    "psnr_db_mean": 21.615786638841165,
+    "psnr_db_std": 3.235687017989782,
+    "ssim_mean": 0.5586120307538658,
+    "ssim_std": 0.1597201592131489
+  }
+]
