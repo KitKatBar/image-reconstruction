@@ -50,6 +50,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--channels", type=int, default=64)
     parser.add_argument("--blocks", type=int, default=6)
     parser.add_argument("--learning-rate", type=float, default=1e-4)
+    parser.add_argument("--run-name", type=str, default="")
     parser.add_argument("--num-workers", type=int, default=0)
     parser.add_argument("--tile-size", type=int, default=256)
     parser.add_argument("--tile-overlap", type=int, default=16)
@@ -278,8 +279,13 @@ def main() -> None:
     optimizer = torch.optim.Adam(model.parameters(), lr=args.learning_rate)
     loss_function = nn.L1Loss()
     checkpoint_dir = args.checkpoints_dir / dataset_name / "CNN" / scale_name
-    checkpoint_dir.mkdir(parents=True, exist_ok=True)
     result_dir = args.results_dir / dataset_name / "CNN" / scale_name
+
+    if args.run_name.strip():
+        checkpoint_dir = checkpoint_dir / args.run_name.strip()
+        result_dir = result_dir / args.run_name.strip()
+
+    checkpoint_dir.mkdir(parents=True, exist_ok=True)
     result_dir.mkdir(parents=True, exist_ok=True)
 
     best_loss = float("inf")

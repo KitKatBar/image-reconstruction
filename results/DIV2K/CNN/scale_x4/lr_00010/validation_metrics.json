@@ -1,0 +1,10 @@
+{
+  "image_count": 100,
+  "mae_mean": 0.026159620829857885,
+  "psnr_db_mean": 27.656209306555837,
+  "ssim_mean": 0.803418442606926,
+  "dataset": "DIV2K",
+  "model": "CNN",
+  "scale": 4,
+  "checkpoint": "checkpoints\\DIV2K\\CNN\\scale_x4\\lr_00010\\best.pt"
+}
