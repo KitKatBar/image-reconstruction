@@ -242,7 +242,7 @@ results/metrics/
 results/plots/
 results/visualizations/
 results/**/reconstructions/
-results/**/visualizations/all_images/
+results/**/**/**/visualizations/
 
 # Trained models
 checkpoints/
