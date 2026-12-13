@@ -18,6 +18,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 import torch
+import torch.nn.functional as F
 from skimage.metrics import peak_signal_noise_ratio, structural_similarity
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -52,6 +53,36 @@ def image_to_tensor(path):
     image = Image.open(path).convert("RGB")
     array = np.asarray(image, dtype=np.float32) / 255.0
     return torch.from_numpy(array).permute(2, 0, 1).contiguous()
+
+
+def save_tensor_image(image, path):
+    array = (
+        image.detach()
+        .cpu()
+        .clamp(0.0, 1.0)
+        .permute(1, 2, 0)
+        .numpy()
+    )
+    array = np.round(array * 255.0).astype(np.uint8)
+    Image.fromarray(array).save(path)
+
+
+def resize_for_lpips(image, max_size):
+    _, height, width = image.shape
+
+    if max(height, width) <= max_size:
+        return image
+
+    scale = max_size / max(height, width)
+    new_height = max(1, round(height * scale))
+    new_width = max(1, round(width * scale))
+
+    return F.interpolate(
+        image.unsqueeze(0),
+        size=(new_height, new_width),
+        mode="bilinear",
+        align_corners=False,
+    ).squeeze(0)
 
 
 def aspect_group(width, height):
@@ -125,37 +156,74 @@ def predict_tiled(model, image, device, tile_size, overlap):
 
 def summarize(rows):
     groups = defaultdict(list)
+
     for row in rows:
         groups[row["aspect_group"]].append(row)
 
     summary = []
+
     for group in ["portrait", "near_square", "landscape"]:
         items = groups.get(group, [])
+
         if not items:
             continue
+
+        lpips_values = [
+            item["lpips"]
+            for item in items
+            if item.get("lpips") is not None
+        ]
+
         summary.append({
             "aspect_group": group,
             "image_count": len(items),
             "mae_mean": float(np.mean([x["mae"] for x in items])),
             "psnr_db_mean": float(np.mean([x["psnr_db"] for x in items])),
             "ssim_mean": float(np.mean([x["ssim"] for x in items])),
+            "lpips_mean": (
+                float(np.mean(lpips_values))
+                if lpips_values else ""
+            ),
             "mae_std": float(np.std([x["mae"] for x in items])),
             "psnr_db_std": float(np.std([x["psnr_db"] for x in items])),
             "ssim_std": float(np.std([x["ssim"] for x in items])),
+            "lpips_std": (
+                float(np.std(lpips_values))
+                if lpips_values else ""
+            ),
         })
 
-    # Equal-weight macro-average across available groups.
     if summary:
+        lpips_group_values = [
+            x["lpips_mean"]
+            for x in summary
+            if x["lpips_mean"] != ""
+        ]
+
         summary.append({
             "aspect_group": "macro_average",
-            "image_count": sum(x["image_count"] for x in summary),
-            "mae_mean": float(np.mean([x["mae_mean"] for x in summary])),
-            "psnr_db_mean": float(np.mean([x["psnr_db_mean"] for x in summary])),
-            "ssim_mean": float(np.mean([x["ssim_mean"] for x in summary])),
+            "image_count": sum(
+                x["image_count"] for x in summary
+            ),
+            "mae_mean": float(np.mean([
+                x["mae_mean"] for x in summary
+            ])),
+            "psnr_db_mean": float(np.mean([
+                x["psnr_db_mean"] for x in summary
+            ])),
+            "ssim_mean": float(np.mean([
+                x["ssim_mean"] for x in summary
+            ])),
+            "lpips_mean": (
+                float(np.mean(lpips_group_values))
+                if lpips_group_values else ""
+            ),
             "mae_std": "",
             "psnr_db_std": "",
             "ssim_std": "",
+            "lpips_std": "",
         })
+
     return summary
 
 
@@ -171,6 +239,11 @@ def parse_args():
     parser.add_argument("--tile-size", type=int, default=256)
     parser.add_argument("--tile-overlap", type=int, default=32)
     parser.add_argument("--device", choices=["auto", "cpu", "cuda", "xpu"], default="auto")
+    parser.add_argument("--use-lpips", action="store_true", help="Compute LPIPS in addition to MAE, PSNR, and SSIM")
+    parser.add_argument("--lpips-net", choices=["alex", "vgg", "squeeze"], default="alex")
+    parser.add_argument("--lpips-max-size", type=int, default=512)
+    parser.add_argument("--save-aspect-examples", action="store_true", help="Save one input, target, and reconstruction per aspect group")
+    parser.add_argument("--max-images", type=int, default=None, help="Limit the number of images for a smoke test")
     return parser.parse_args()
 
 
@@ -196,10 +269,33 @@ def main():
     model = build_model(args.model)
     model = load_checkpoint(model, checkpoint, args.model, device)
 
+    lpips_metric = None
+
+    if args.use_lpips:
+        try:
+            import lpips
+        except ImportError as error:
+            raise RuntimeError(
+                "LPIPS is not installed. Run: python -m pip install lpips"
+            ) from error
+
+        # Compute LPIPS on CPU for better compatibility with Intel XPU.
+        lpips_metric = lpips.LPIPS(net=args.lpips_net).to("cpu")
+        lpips_metric.eval()
+
     rows = []
     input_paths = sorted(input_dir.glob("*.png"))
+
+    if args.max_images is not None:
+        input_paths = input_paths[:args.max_images]
     print(f"Validation images: {len(input_paths)}")
 
+    saved_groups = set()
+    visualization_dir = output_dir / "visualizations"
+
+    if args.save_aspect_examples:
+        visualization_dir.mkdir(parents=True, exist_ok=True)
+    
     for index, input_path in enumerate(input_paths, start=1):
         target_path = target_dir / input_path.name
         if not target_path.exists():
@@ -208,10 +304,62 @@ def main():
         source = image_to_tensor(input_path)
         target = image_to_tensor(target_path)
         height, width = target.shape[-2:]
-        prediction = predict_tiled(
+        
+        prediction_tensor = predict_tiled(
             model, source, device, args.tile_size, args.tile_overlap
-        ).numpy().transpose(1, 2, 0)
+        )
+
+        prediction = prediction_tensor.numpy().transpose(1, 2, 0)
         target_np = target.numpy().transpose(1, 2, 0)
+
+        group = aspect_group(width, height)
+
+        lpips_value = None
+
+        if lpips_metric is not None:
+            prediction_lpips = resize_for_lpips(
+                prediction_tensor,
+                args.lpips_max_size,
+            )
+
+            target_lpips = resize_for_lpips(
+                target,
+                args.lpips_max_size,
+            )
+
+            prediction_lpips = prediction_lpips.unsqueeze(0) * 2.0 - 1.0
+            target_lpips = target_lpips.unsqueeze(0) * 2.0 - 1.0
+
+            with torch.no_grad():
+                lpips_value = float(
+                    lpips_metric(
+                        prediction_lpips,
+                        target_lpips,
+                    ).mean().item()
+                )
+
+        if (
+            args.save_aspect_examples
+            and group not in saved_groups
+        ):
+            stem = input_path.stem
+
+            save_tensor_image(
+                source,
+                visualization_dir / f"{group}_{stem}_input.png",
+            )
+
+            save_tensor_image(
+                target,
+                visualization_dir / f"{group}_{stem}_target.png",
+            )
+
+            save_tensor_image(
+                prediction_tensor,
+                visualization_dir / f"{group}_{stem}_reconstruction.png",
+            )
+
+            saved_groups.add(group)
 
         rows.append({
             "filename": target_path.name,
@@ -226,6 +374,7 @@ def main():
             "ssim": float(structural_similarity(
                 target_np, prediction, channel_axis=2, data_range=1.0
             )),
+            "lpips": lpips_value,
         })
 
         if index % 10 == 0:

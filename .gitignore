@@ -241,7 +241,8 @@ data/processed/
 results/metrics/
 results/plots/
 results/visualizations/
-results/batch_pipeline/
+results/**/reconstructions/
+results/**/visualizations/all_images/
 
 # Trained models
 checkpoints/
